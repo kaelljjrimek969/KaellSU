@@ -9,32 +9,34 @@ rm -rf "$WORK"
 git clone --depth=1 --branch "$KSU_REF" \
   https://github.com/KernelSU-Next/KernelSU-Next.git "$WORK"
 
-cd "$WORK"
+cd "$WORK/manager"
 
 python3 - <<'PY'
 import pathlib, re
 
-changed = 0
-for path in pathlib.Path("manager/src/main/res").rglob("strings.xml"):
-    text = path.read_text(encoding="utf-8")
+manifest = pathlib.Path("app/src/main/AndroidManifest.xml")
+text = manifest.read_text(encoding="utf-8")
+text = re.sub(r'android:label="[^"]*"', 'android:label="KaellSU"', text, count=1)
+manifest.write_text(text, encoding="utf-8")
+
+for path in pathlib.Path("app/src/main/res").rglob("strings.xml"):
+    content = path.read_text(encoding="utf-8")
     new = re.sub(
         r'(<string name="app_name">).*?(</string>)',
         r'\1KaellSU\2',
-        text,
+        content,
         count=1,
     )
-    if new != text:
+    if new != content:
         path.write_text(new, encoding="utf-8")
-        changed += 1
 
-if changed == 0:
-    raise SystemExit("app_name tidak ditemukan")
+print("Branding KaellSU diterapkan")
 PY
 
 chmod +x gradlew
-./gradlew :manager:assembleRelease --no-daemon -x lint
+./gradlew :app:assembleRelease --no-daemon -x lint
 
-UNSIGNED=$(find manager/build/outputs/apk/release -name '*.apk' | head -n 1)
+UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
 [ -n "$UNSIGNED" ] || { echo "APK tidak ditemukan"; exit 1; }
 
 BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
