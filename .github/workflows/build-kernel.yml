@@ -1,0 +1,61 @@
+name: Build Kernel with KaellSU
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_repo:
+        description: URL repositori kernel perangkat
+        required: true
+      kernel_branch:
+        description: Branch kernel
+        required: true
+        default: main
+      defconfig:
+        description: Nama defconfig perangkat
+        required: true
+        example: vendor/device_defconfig
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout KaellSU
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex             g++-multilib gcc-multilib git gnupg gperf imagemagick lib32readline-dev             lib32z1-dev libelf-dev liblz4-tool libsdl1.2-dev libssl-dev libxml2             libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc             zip zlib1g-dev
+
+      - name: Clone device kernel
+        run: |
+          git clone --depth=1 --branch "${{ inputs.kernel_branch }}" \
+            "${{ inputs.kernel_repo }}" kernel-source
+
+      - name: Integrate KaellSU driver
+        run: bash kernel/integrate-kernelsu.sh kernel-source next
+
+      - name: Enable CONFIG_KSU
+        run: |
+          DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
+          if [ -f "$DEFCONFIG" ]; then
+            echo "CONFIG_KSU=y" >> "$DEFCONFIG"
+          else
+            echo "Defconfig tidak ditemukan: $DEFCONFIG"
+            exit 1
+          fi
+
+      - name: Build kernel
+        working-directory: kernel-source
+        run: |
+          make ARCH=arm64 "${{ inputs.defconfig }}"
+          make ARCH=arm64 -j"$(nproc)"
+
+      - name: Upload kernel image
+        uses: actions/upload-artifact@v4
+        with:
+          name: KaellSU-kernel-image
+          path: |
+            kernel-source/arch/arm64/boot/Image
+            kernel-source/arch/arm64/boot/Image.gz
+            kernel-source/arch/arm64/boot/Image.gz-dtb

@@ -1,0 +1,79 @@
+name: Release KaellSU
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate signing secrets
+        run: |
+          missing=0
+          for key in KAELLSU_KEYSTORE_BASE64 KAELLSU_STORE_PASSWORD KAELLSU_KEY_ALIAS KAELLSU_KEY_PASSWORD; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Secret $key belum diisi."
+              missing=1
+            fi
+          done
+          exit $missing
+        env:
+          KAELLSU_KEYSTORE_BASE64: ${{ secrets.KAELLSU_KEYSTORE_BASE64 }}
+          KAELLSU_STORE_PASSWORD: ${{ secrets.KAELLSU_STORE_PASSWORD }}
+          KAELLSU_KEY_ALIAS: ${{ secrets.KAELLSU_KEY_ALIAS }}
+          KAELLSU_KEY_PASSWORD: ${{ secrets.KAELLSU_KEY_PASSWORD }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KAELLSU_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          echo "KAELLSU_KEYSTORE=$GITHUB_WORKSPACE/release.keystore" >> $GITHUB_ENV
+
+      - name: Build signed release APK
+        env:
+          KAELLSU_STORE_PASSWORD: ${{ secrets.KAELLSU_STORE_PASSWORD }}
+          KAELLSU_KEY_ALIAS: ${{ secrets.KAELLSU_KEY_ALIAS }}
+          KAELLSU_KEY_PASSWORD: ${{ secrets.KAELLSU_KEY_PASSWORD }}
+        run: |
+          gradle assembleRelease --no-daemon \
+            -PkaellVersionName="${GITHUB_REF_NAME#v}" \
+            -PkaellVersionCode="${{ github.run_number }}"
+
+      - name: Verify APK is signed and not debuggable
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "::error::APK release tidak ditemukan."
+            exit 1
+          fi
+          if ! command -v apksigner >/dev/null; then
+            echo "::error::apksigner tidak tersedia."
+            exit 1
+          fi
+          apksigner verify --verbose "$APK"
+          mkdir -p dist
+          cp "$APK" "dist/KaellSU-${GITHUB_REF_NAME}.apk"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: KaellSU ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/KaellSU-${{ github.ref_name }}.apk
