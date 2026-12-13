@@ -1,81 +1,41 @@
-# KaellSU
+# KaellSU — One Click Build
 
-Manajer root eksperimental dengan tema **Obsidian Lava** dan integrasi
-kernel berbasis KernelSU-Next.
+Repo ini membangun manager KaellSU dari source KernelSU-Next secara otomatis.
 
-## Repositori ini berisi
+## Cara pakai
 
-- Aplikasi Android Jetpack Compose bernama KaellSU
-- Tema Obsidian Lava
-- Skrip integrasi driver KernelSU-Next ke source kernel
-- GitHub Actions untuk build APK
-- GitHub Actions manual untuk build kernel perangkat
-
-## Build APK
-
-```bash
-gradle assembleDebug
-```
-
-Atau jalankan workflow **Build KaellSU Manager** di tab Actions.
+1. Push repo ke GitHub.
+2. Buka tab Actions.
+3. Pilih Build KaellSU.
+4. Klik Run workflow.
+5. Unduh artifact:
+   - KaellSU-apk
+   - KaellSU-signature
+   - KaellSU-keystore-backup
 
 ## Build kernel
 
-1. Buka tab **Actions**.
-2. Pilih **Build Kernel with KaellSU**.
-3. Isi URL repo kernel, branch, dan defconfig perangkat.
-4. Jalankan workflow.
-5. Unduh artifact kernel image.
-
-Workflow kernel adalah template. Setiap perangkat membutuhkan toolchain,
-defconfig, dan format boot image yang berbeda. Selalu siapkan cara recovery
-sebelum flashing.
-
-## Status
-
-Aplikasi saat ini adalah kerangka UI. Root manager sungguhan memerlukan
-driver kernel yang cocok dengan perangkat dan antarmuka manajer yang
-terhubung ke driver tersebut.
-
-## Lisensi
-
-GPL-3.0. Komponen yang diturunkan dari KernelSU-Next tetap mengikuti
-lisensi upstream.
-
-## Rilis otomatis
-
-Workflow `Release KaellSU` berjalan saat tag `v*` di-push.
+Buka file signature.env dari artifact, lalu gunakan nilainya:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+make ARCH=arm64 \
+  KSU_EXPECTED_SIZE=0x02cc \
+  KSU_EXPECTED_HASH=abcdef...
 ```
 
-APK akan dibangun dan langsung diunggah ke GitHub Release.
+Package tidak diubah, jadi KSU_MANAGER_PACKAGE tidak perlu diatur.
 
-### Signing
+## Keamanan keystore
 
-Tambahkan secrets berikut agar APK rilis ditandatangani dengan keystore sendiri:
+Workflow membuat keystore otomatis jika secret belum diisi, lalu menyimpannya
+di GitHub Actions cache agar build berikutnya memakai kunci yang sama.
 
-- `KAELLSU_KEYSTORE_BASE64` — isi keystore yang di-encode base64
-- `KAELLSU_STORE_PASSWORD`
-- `KAELLSU_KEY_ALIAS`
-- `KAELLSU_KEY_PASSWORD`
+Untuk pemakaian jangka panjang, sebaiknya unduh artifact
+KaellSU-keystore-backup, simpan baik-baik, lalu masukkan sebagai secret:
 
-Tanpa keystore, APK rilis akan dibangun tanpa signing config release.
-Gunakan APK debug hanya untuk pengujian.
+- KAELLSU_KEYSTORE_BASE64
+- KAELLSU_STORE_PASSWORD
+- KAELLSU_KEY_ALIAS
+- KAELLSU_KEY_PASSWORD
 
-## Perbedaan artifact dan release
-
-- Workflow **Build KaellSU Manager** menghasilkan APK debug sebagai artifact.
-- Workflow **Release KaellSU** menghasilkan APK release bertanda tangan dan mengunggahnya ke GitHub Release.
-- Release akan gagal jika secrets signing belum lengkap atau APK tidak lolos verifikasi.
-
-## Membuat keystore rilis
-
-```bash
-bash scripts/generate-keystore.sh
-base64 -w0 kaellsu-release.keystore
-```
-
-Simpan file keystore dan password di tempat aman. Jangan commit ke repositori.
+Jangan gunakan keystore otomatis untuk repo publik yang serius.
