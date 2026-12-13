@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-KSU_REF="${KSU_REF:-next}"
+KSU_REF="${KSU_REF:-dev}"
 WORK="${RUNNER_TEMP:-/tmp}/kaellsu-upstream"
 mkdir -p dist
 
