@@ -27,9 +27,9 @@ jobs:
       - name: Siapkan keystore
         env:
           KAELLSU_KEYSTORE_B64: ${{ secrets.KAELLSU_KEYSTORE_BASE64 }}
-          KAELLSU_STORE_PASSWORD: ${{ secrets.KAELLSU_STORE_PASSWORD }}
-          KAELLSU_KEY_ALIAS: ${{ secrets.KAELLSU_KEY_ALIAS }}
-          KAELLSU_KEY_PASSWORD: ${{ secrets.KAELLSU_KEY_PASSWORD }}
+          KAELLSU_STORE_PASSWORD: ${{ secrets.KAELLSU_STORE_PASSWORD || 'kaellsu123' }}
+          KAELLSU_KEY_ALIAS: ${{ secrets.KAELLSU_KEY_ALIAS || 'kaellsu' }}
+          KAELLSU_KEY_PASSWORD: ${{ secrets.KAELLSU_KEY_PASSWORD || 'kaellsu123' }}
         run: |
           bash scripts/setup-keystore.sh
           if [ -n "$KAELLSU_STORE_PASSWORD" ]; then
