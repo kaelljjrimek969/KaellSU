@@ -10,6 +10,7 @@ git clone --depth=1 --branch "$KSU_REF" \
   https://github.com/KernelSU-Next/KernelSU-Next.git "$WORK"
 
 cd "$WORK/manager"
+mkdir -p "$GITHUB_WORKSPACE/dist"
 
 python3 - <<'PY'
 import pathlib, re
@@ -45,7 +46,7 @@ BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
   --ks-key-alias "$KAELLSU_KEY_ALIAS" \
   --ks-pass "pass:$KAELLSU_STORE_PASSWORD" \
   --key-pass "pass:$KAELLSU_KEY_PASSWORD" \
-  --out dist/KaellSU.apk \
+  --out "$GITHUB_WORKSPACE/dist/KaellSU.apk" \
   "$UNSIGNED"
 
-"$BUILD_TOOLS/apksigner" verify --verbose dist/KaellSU.apk
+"$BUILD_TOOLS/apksigner" verify --verbose "$GITHUB_WORKSPACE/dist/KaellSU.apk"
