@@ -40,14 +40,12 @@ UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
 [ -n "$UNSIGNED" ] || { echo "APK tidak ditemukan"; exit 1; }
 
 BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-"$BUILD_TOOLS/zipalign" -f 4 "$UNSIGNED" dist/KaellSU-aligned.apk
-
 "$BUILD_TOOLS/apksigner" sign \
   --ks "$KAELLSU_KEYSTORE" \
   --ks-key-alias "$KAELLSU_KEY_ALIAS" \
   --ks-pass "pass:$KAELLSU_STORE_PASSWORD" \
   --key-pass "pass:$KAELLSU_KEY_PASSWORD" \
   --out dist/KaellSU.apk \
-  dist/KaellSU-aligned.apk
+  "$UNSIGNED"
 
 "$BUILD_TOOLS/apksigner" verify --verbose dist/KaellSU.apk
