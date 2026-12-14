@@ -9,6 +9,8 @@ rm -rf "$WORK"
 git clone --depth=1 --branch "$KSU_REF" \
   https://github.com/KernelSU-Next/KernelSU-Next.git "$WORK"
 
+git -C "$WORK" fetch --unshallow --tags || true
+
 cd "$WORK/manager"
 mkdir -p "$GITHUB_WORKSPACE/dist"
 
