@@ -1,5 +1,6 @@
-.kaellsu/
-dist/
-local.properties
-.gradle/
-build/
+.idea
+.vscode
+CLAUDE.md
+AGENTS.md
+.DS_Store
+/userspace/ksud/.lkm_image_bootstrap.o
